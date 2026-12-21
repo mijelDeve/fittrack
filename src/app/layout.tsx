@@ -1,0 +1,30 @@
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { ToastProvider } from '@/ui/Toast';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: { default: 'FitTrack', template: '%s · FitTrack' },
+  description: 'Entrenamiento, nutrición y progreso en un solo lugar.',
+  applicationName: 'FitTrack',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f6f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1014' },
+  ],
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="es">
+      <body className="min-h-dvh font-sans antialiased">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
+    </html>
+  );
+}

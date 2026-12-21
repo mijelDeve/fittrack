@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef0f3;
+  --border: #dde0e6;
+  --text: #14161a;
+  --muted: #555b69;
+  --accent: #5b3df5;
+  --accent-soft: #ebe7ff;
+  --accent-fg: #ffffff;
+  --danger: #c62828;
+  --warn: #a15c00;
+  --success: #1b7a43;
+  --grid: #e6e8ec;
+  --protein: #257de0;
+  --carbs: #f47230;
+  --fat: #00b894;
+  --series-1: #5b3df5;
+  --series-2: #257de0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1014;
+    --surface: #171a20;
+    --surface-2: #20242c;
+    --border: #2c313b;
+    --text: #eef0f4;
+    --muted: #a0a7b5;
+    --accent: #9583ff;
+    --accent-soft: #2a2550;
+    --accent-fg: #0e1014;
+    --danger: #ff7a7a;
+    --warn: #ffb547;
+    --success: #4cd08a;
+    --grid: #262a33;
+    --protein: #338ced;
+    --carbs: #e76624;
+    --fat: #00a888;
+    --series-1: #9583ff;
+    --series-2: #338ced;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-success: var(--success);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --breakpoint-desk: 56.25rem;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+/* Inputs de 16 px o más: evita el zoom automático de iOS */
+input,
+select,
+textarea {
+  font-size: max(16px, 1rem);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

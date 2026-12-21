@@ -1,0 +1,40 @@
+name: fittrack
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fittrack}
+      POSTGRES_DB: fittrack
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Solo accesible desde el propio servidor (útil para desarrollo, pg_dump y tests)
+    ports:
+      - '127.0.0.1:${DB_PORT:-5472}:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fittrack -d fittrack']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: fittrack:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://fittrack:${POSTGRES_PASSWORD:-fittrack}@db:5432/fittrack
+      SESSION_SECRET: ${SESSION_SECRET:?Define SESSION_SECRET en .env}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      PORT: ${PORT:-3200}
+      TZ: ${TZ:-America/Lima}
+    ports:
+      - '${APP_BIND:-0.0.0.0}:${PORT:-3200}:${PORT:-3200}'
+
+volumes:
+  pgdata:

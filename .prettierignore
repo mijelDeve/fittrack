@@ -1,0 +1,8 @@
+node_modules
+.next
+dist
+drizzle
+playwright-report
+test-results
+package-lock.json
+FITTRACK-SPEC.md
