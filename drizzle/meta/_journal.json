@@ -15,6 +15,13 @@
       "when": 1797865520172,
       "tag": "0001_training",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797866239810,
+      "tag": "0002_nutrition",
+      "breakpoints": true
     }
   ]
 }

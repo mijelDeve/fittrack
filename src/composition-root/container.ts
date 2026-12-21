@@ -3,16 +3,19 @@ import type { UserId } from '@/shared/domain/UserId';
 import { logger } from '@/shared/infrastructure/logger';
 import { createIdentityModule } from './identity';
 import { createInfrastructure } from './infrastructure';
+import { createNutritionModule } from './nutrition';
 import { createTrainingModule } from './training';
 
 function buildContainer() {
   const infra = createInfrastructure();
   const training = createTrainingModule(infra);
+  const nutrition = createNutritionModule(infra);
 
   // Al registrar un usuario se cargan los catálogos iniciales de cada módulo
   const onboarding: UserOnboarding = {
     async onUserRegistered(userId: UserId) {
       await training.seedDefaultExercises.execute(userId);
+      await nutrition.seedDefaultFoods.execute(userId);
       logger.info('Usuario registrado y catálogos iniciales cargados', { userId });
     },
   };
@@ -22,6 +25,7 @@ function buildContainer() {
     config: { cookieSecure: infra.config.cookieSecure },
     identity: createIdentityModule(infra, onboarding),
     training,
+    nutrition,
   };
 }
 

@@ -71,6 +71,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   error?: string;
+  hint?: ReactNode;
   wrapperClassName?: string;
 }
 
