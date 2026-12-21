@@ -4,11 +4,11 @@ import type { UserId } from '@/shared/domain/UserId';
 import { computeStreak } from '../../domain/streak';
 import type { DashboardDto } from '../dto';
 import type { GoalsReader } from '../ports/GoalsReader';
-import type { ProgressQueries } from '../ports/ProgressQueries';
+import type { DashboardQueries } from '../ports/ProgressQueries';
 
 export class GetDashboard {
   constructor(
-    private readonly deps: { queries: ProgressQueries; goals: GoalsReader; clock: Clock },
+    private readonly deps: { queries: DashboardQueries; goals: GoalsReader; clock: Clock },
   ) {}
 
   async execute(userId: UserId): Promise<DashboardDto> {

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { UserId } from '@/shared/domain/UserId';
 import { FixedClock } from '@/shared/infrastructure/testing/FixedClock';
-import type { ProgressQueries } from '../ports/ProgressQueries';
+import type { DashboardQueries } from '../ports/ProgressQueries';
 import { GetDashboard } from './GetDashboard';
 
 const user = 'u' as UserId;
 
 describe('GetDashboard', () => {
   it('arma la semana (lunes a domingo), el último peso con su diferencia y la racha', async () => {
-    const queries: ProgressQueries = {
+    const queries: DashboardQueries = {
       intakeForDay: async () => ({ kcal: 1200, protein: 90, carbs: 120, fat: 40 }),
       trainedDates: async (_u, from, to) => {
         expect([from.value, to.value]).toEqual(['2026-12-21', '2026-12-27']);
@@ -32,7 +32,7 @@ describe('GetDashboard', () => {
     };
     const clock = new FixedClock(new Date('2026-12-23T15:00:00Z'), '2026-12-23');
     // El miércoles 23: la semana sigue empezando el lunes 21
-    const queriesForWednesday: ProgressQueries = {
+    const queriesForWednesday: DashboardQueries = {
       ...queries,
       activityDates: async () => ['2026-12-23', '2026-12-22'],
     };
