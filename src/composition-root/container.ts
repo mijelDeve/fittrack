@@ -1,15 +1,19 @@
 import type { UserOnboarding } from '@/modules/identity/application/ports/UserOnboarding';
 import type { UserId } from '@/shared/domain/UserId';
 import { logger } from '@/shared/infrastructure/logger';
+import { createBodyMetricsModule } from './body-metrics';
 import { createIdentityModule } from './identity';
 import { createInfrastructure } from './infrastructure';
 import { createNutritionModule } from './nutrition';
+import { createProgressModule } from './progress';
 import { createTrainingModule } from './training';
 
 function buildContainer() {
   const infra = createInfrastructure();
   const training = createTrainingModule(infra);
   const nutrition = createNutritionModule(infra);
+  const bodyMetrics = createBodyMetricsModule(infra);
+  const progress = createProgressModule(infra, nutrition);
 
   // Al registrar un usuario se cargan los catálogos iniciales de cada módulo
   const onboarding: UserOnboarding = {
@@ -26,6 +30,8 @@ function buildContainer() {
     identity: createIdentityModule(infra, onboarding),
     training,
     nutrition,
+    bodyMetrics,
+    progress,
   };
 }
 
