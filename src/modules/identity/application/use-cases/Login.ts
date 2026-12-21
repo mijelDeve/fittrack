@@ -19,6 +19,9 @@ export interface LoginInput {
 const INVALID = 'Usuario o contraseña incorrectos';
 
 export class Login {
+  /** Hash de una contraseña cualquiera: se verifica contra él cuando el usuario no existe. */
+  private dummyHash: Promise<string> | undefined;
+
   constructor(
     private readonly deps: {
       users: UserRepository;
@@ -36,7 +39,10 @@ export class Login {
       return err(DomainError.rateLimited('Demasiados intentos. Espera unos minutos.'));
     }
     const user = await this.deps.users.findByUsername(input.username.trim().toLowerCase());
-    const valid = user ? await this.deps.hasher.verify(input.password, user.passwordHash) : false;
+    // Siempre se calcula un hash, exista o no el usuario, para no revelar qué usuarios existen por el tiempo de respuesta
+    this.dummyHash ??= this.deps.hasher.hash('fittrack-usuario-inexistente');
+    const hash = user?.passwordHash ?? (await this.dummyHash);
+    const valid = (await this.deps.hasher.verify(input.password, hash)) && user !== null;
     if (!user || !valid) {
       rateLimiter.registerFailure(input.clientKey);
       return err(DomainError.unauthorized(INVALID));

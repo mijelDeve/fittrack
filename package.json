@@ -8,9 +8,9 @@
   },
   "scripts": {
     "dev": "next dev -p 3200",
-    "build": "next build && npm run build:migrator",
+    "build": "next build && node scripts/prepare-standalone.mjs && npm run build:migrator",
     "build:migrator": "esbuild scripts/migrate.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/migrate.cjs --external:pg-native",
-    "start": "next start -p 3200",
+    "start": "node --env-file-if-exists=.env .next/standalone/server.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,7 +20,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "icons": "tsx scripts/generate-icons.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

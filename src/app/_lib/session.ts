@@ -44,8 +44,11 @@ export async function getSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;
 }
 
-/** IP del cliente (detrás de un reverse proxy, la primera de X-Forwarded-For). */
+/**
+ * IP del cliente para el rate limit. Se usa la ÚLTIMA entrada de X-Forwarded-For: la añade el
+ * reverse proxy (o Next con la IP del socket si no hay proxy); las anteriores las puede inventar el cliente.
+ */
 export async function getClientIp(): Promise<string> {
   const h = await headers();
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'local';
+  return h.get('x-forwarded-for')?.split(',').at(-1)?.trim() || h.get('x-real-ip') || 'local';
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import type { ActionResult } from '../_lib/action-result';
@@ -15,6 +15,8 @@ interface AuthFormProps {
 
 export function AuthForm({ mode, action, alternate, minPasswordLength }: AuthFormProps) {
   const [state, formAction, pending] = useActionState(action, null);
+  // Controlado: React reinicia el formulario tras la acción y, si falla, no hay que volver a escribir el usuario
+  const [username, setUsername] = useState('');
   const errors =
     state && !state.ok
       ? { ...state.fieldErrors, ...(state.field ? { [state.field]: state.error } : {}) }
@@ -27,6 +29,8 @@ export function AuthForm({ mode, action, alternate, minPasswordLength }: AuthFor
       <TextField
         label="Usuario"
         name="username"
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"

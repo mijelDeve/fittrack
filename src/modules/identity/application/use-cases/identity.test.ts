@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixedClock } from '@/shared/infrastructure/testing/FixedClock';
 import { SequentialIdGenerator } from '@/shared/infrastructure/testing/SequentialIdGenerator';
 import type { UserId } from '@/shared/domain/UserId';
@@ -143,5 +143,17 @@ describe('identity', () => {
     expect(
       (await s.login.execute({ username: 'ana', password: 'nueva-clave-1', clientKey: 'x' })).ok,
     ).toBe(true);
+  });
+
+  it('un usuario inexistente también pasa por la verificación del hash (sin pistas por tiempo)', async () => {
+    const verify = vi.spyOn(ScryptPasswordHasher.prototype, 'verify');
+    const r = await s.login.execute({
+      username: 'nadie',
+      password: 'loquesea-123',
+      clientKey: 'y',
+    });
+    expect(r).toMatchObject({ ok: false, error: { code: 'UNAUTHORIZED' } });
+    expect(verify).toHaveBeenCalledTimes(1);
+    verify.mockRestore();
   });
 });

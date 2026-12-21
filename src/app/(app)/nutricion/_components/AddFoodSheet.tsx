@@ -225,7 +225,7 @@ function SearchFood({
   );
 }
 
-type MacroFields = Record<keyof MacrosDto, string>;
+export type MacroFields = Record<keyof MacrosDto, string>;
 const emptyMacros: MacroFields = { kcal: '', protein: '', carbs: '', fat: '' };
 
 export function parseMacros(fields: MacroFields): MacrosDto | null {

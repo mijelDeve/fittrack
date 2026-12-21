@@ -1,6 +1,7 @@
 import type { UserOnboarding } from '@/modules/identity/application/ports/UserOnboarding';
 import type { UserId } from '@/shared/domain/UserId';
 import { logger } from '@/shared/infrastructure/logger';
+import { createBackupModule } from './backup';
 import { createBodyMetricsModule } from './body-metrics';
 import { createIdentityModule } from './identity';
 import { createInfrastructure } from './infrastructure';
@@ -32,6 +33,7 @@ function buildContainer() {
     nutrition,
     bodyMetrics,
     progress,
+    backup: createBackupModule(infra),
   };
 }
 

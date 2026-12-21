@@ -1,0 +1,20 @@
+export type {
+  BackupBodyWeight,
+  BackupData,
+  BackupDocument,
+  BackupExercise,
+  BackupFood,
+  BackupFoodLogEntry,
+  BackupGoals,
+  BackupSet,
+  BackupWorkout,
+} from '../domain/BackupData';
+export { BACKUP_FORMAT, BACKUP_VERSION } from '../domain/BackupData';
+
+export interface ImportSummaryDto {
+  exercises: number;
+  workouts: number;
+  foods: number;
+  foodLog: number;
+  bodyWeight: number;
+}

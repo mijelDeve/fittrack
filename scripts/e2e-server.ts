@@ -3,7 +3,7 @@
  * y arranca el build standalone (requiere `npm run build` antes).
  */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { Client } from 'pg';
 import { runMigrations } from '../src/shared/infrastructure/database/migrate';
@@ -30,10 +30,6 @@ async function main() {
     throw new Error('Ejecuta `npm run build` antes de los e2e');
   await recreateDatabase();
   await runMigrations(databaseUrl, path.join(root, 'drizzle'), 3);
-  cpSync(path.join(root, '.next', 'static'), path.join(standalone, '.next', 'static'), {
-    recursive: true,
-  });
-  cpSync(path.join(root, 'public'), path.join(standalone, 'public'), { recursive: true });
   const server = spawn(process.execPath, [path.join(standalone, 'server.js')], {
     stdio: 'inherit',
     env: process.env,
