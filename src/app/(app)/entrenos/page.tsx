@@ -58,7 +58,7 @@ export default async function WorkoutsPage({
               <li key={w.id}>
                 <Link
                   href={`/entrenos/${w.id}`}
-                  className="border-border bg-surface hover:border-accent flex items-center gap-3 rounded-2xl border p-4"
+                  className="border-border bg-surface hover:border-accent press-surface flex items-center gap-3 rounded-2xl border p-4"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-muted text-sm">

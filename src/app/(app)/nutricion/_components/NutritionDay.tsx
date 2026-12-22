@@ -100,7 +100,7 @@ export function NutritionDay({ day, foods, yesterday }: NutritionDayProps) {
                     <button
                       type="button"
                       onClick={() => setEditing(e)}
-                      className="hover:bg-surface-2 flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
+                      className="hover:bg-surface-2 press-surface flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{e.name}</p>

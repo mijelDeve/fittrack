@@ -20,6 +20,10 @@
   --fat: #00b894;
   --series-1: #5b3df5;
   --series-2: #257de0;
+
+  /* Curvas de animación: las de CSS por defecto son demasiado blandas */
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -91,6 +95,30 @@ textarea {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Respuesta al pulsar: en táctil no hay hover, así que el elemento se encoge un poco
+ * al tocarlo para confirmar que la interfaz ha escuchado.
+ */
+@utility pressable {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-snappy);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Filas y tarjetas anchas: escalar todo el bloque se ve raro; basta con oscurecer el fondo. */
+@utility press-surface {
+  transition-property: color, background-color, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-snappy);
+  -webkit-touch-callout: none;
+  &:active {
+    background-color: var(--surface-2);
+  }
 }
 
 .pb-safe {

@@ -43,7 +43,7 @@ export function ManagedList<T extends { id: string }>({
               <button
                 type="button"
                 onClick={() => onSelect(item)}
-                className="hover:bg-surface-2 focus-visible:bg-surface-2 flex min-h-12 w-full flex-col items-start justify-center px-3 py-2 text-left"
+                className="hover:bg-surface-2 focus-visible:bg-surface-2 press-surface flex min-h-12 w-full flex-col items-start justify-center px-3 py-2 text-left"
               >
                 <span className="font-medium">{title}</span>
                 <span className="tabular text-muted text-sm">{detail}</span>

@@ -40,7 +40,7 @@ export function AppNav({ username }: { username: string }) {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                  'pressable flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
                   'desk:min-h-11 desk:flex-row desk:justify-start desk:gap-3 desk:rounded-xl desk:px-3 desk:text-sm',
                   active
                     ? 'text-accent desk:bg-accent-soft'

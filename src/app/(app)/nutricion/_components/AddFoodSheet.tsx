@@ -210,7 +210,7 @@ function SearchFood({
                   setSelected(f);
                   setGrams('');
                 }}
-                className="hover:bg-surface-2 flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left"
+                className="hover:bg-surface-2 press-surface flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left"
               >
                 <span>{f.name}</span>
                 <span className="tabular text-muted shrink-0 text-xs">

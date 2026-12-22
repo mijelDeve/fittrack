@@ -73,7 +73,7 @@ export default async function ProgressPage({
                 scroll={false}
                 aria-current={k === range ? 'true' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold',
+                  'pressable flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold',
                   k === range ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text',
                 )}
               >

@@ -137,7 +137,7 @@ export function ExercisePicker({
                       onPick(e);
                       setQuery('');
                     }}
-                    className="hover:bg-surface-2 flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left"
+                    className="hover:bg-surface-2 press-surface flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left"
                   >
                     <span>{e.name}</span>
                     {e.lastUsed ? (
