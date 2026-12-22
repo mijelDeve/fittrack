@@ -1,6 +1,12 @@
 import type { MuscleGroup } from '../domain/MuscleGroup';
 
 export { MUSCLE_GROUPS, type MuscleGroup } from '../domain/MuscleGroup';
+export {
+  ROUTINE_MAX_EXERCISES,
+  ROUTINE_MAX_SETS,
+  ROUTINE_NAME_MAX,
+  ROUTINE_NOTES_MAX,
+} from '../domain/Routine';
 
 export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
   chest: 'Pecho',
@@ -80,5 +86,43 @@ export interface WorkoutInput {
   exercises: Array<{
     exerciseId: string;
     sets: Array<{ reps: number; weight: number; rpe?: number | null }>;
+  }>;
+}
+
+export interface RepTargetDto {
+  min: number;
+  max: number;
+}
+
+export interface RoutineExerciseDto {
+  exerciseId: string;
+  name: string;
+  muscleGroup: MuscleGroup;
+  sets: number;
+  reps: RepTargetDto | null;
+}
+
+export interface RoutineDto {
+  id: string;
+  name: string;
+  notes: string | null;
+  exercises: RoutineExerciseDto[];
+}
+
+export interface RoutineSummaryDto {
+  id: string;
+  name: string;
+  exerciseNames: string[];
+  setCount: number;
+}
+
+/** Entrada para crear/editar una rutina: ejercicios en orden con series y repeticiones objetivo. */
+export interface RoutineInput {
+  name: string;
+  notes?: string | null;
+  exercises: Array<{
+    exerciseId: string;
+    sets: number;
+    reps?: RepTargetDto | null;
   }>;
 }

@@ -88,3 +88,18 @@ export const ScaleIcon = (p: IconProps) => (
     <path d="M8 9a5 5 0 0 1 8 0l-3 3" />
   </svg>
 );
+export const PlayIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M7 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L8.5 4.6A1 1 0 0 0 7 5.5Z" />
+  </svg>
+);
+export const MinusIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 12h14" />
+  </svg>
+);
+export const ClipboardIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 4h6v3H9zM9 5.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-3M9 12h6M9 16h4" />
+  </svg>
+);

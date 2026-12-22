@@ -29,11 +29,11 @@ export function BackupCard() {
         });
         const body = (await res.json().catch(() => ({}))) as {
           error?: string;
-          summary?: { workouts: number; foodLog: number };
+          summary?: { workouts: number; routines?: number; foodLog: number };
         };
         if (!res.ok) return void toast.error(body.error ?? 'No se pudo importar el respaldo');
         toast.success(
-          `Respaldo importado: ${body.summary?.workouts ?? 0} entrenos y ${body.summary?.foodLog ?? 0} comidas`,
+          `Respaldo importado: ${body.summary?.workouts ?? 0} entrenos, ${body.summary?.routines ?? 0} rutinas y ${body.summary?.foodLog ?? 0} comidas`,
         );
         router.refresh();
       } catch {

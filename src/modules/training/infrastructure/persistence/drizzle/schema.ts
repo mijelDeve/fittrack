@@ -60,3 +60,46 @@ export const workoutSets = pgTable(
     index('workout_sets_user_exercise_idx').on(t.userId, t.exerciseId),
   ],
 );
+
+export const routines = pgTable(
+  'routines',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
+  },
+  (t) => [index('routines_user_idx').on(t.userId)],
+);
+
+export const routineExercises = pgTable(
+  'routine_exercises',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    routineId: uuid('routine_id')
+      .notNull()
+      .references(() => routines.id, { onDelete: 'cascade' }),
+    // Si se borra el ejercicio, desaparece de la rutina (la rutina se conserva)
+    exerciseId: uuid('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    sets: integer('sets').notNull(),
+    repsMin: integer('reps_min'),
+    repsMax: integer('reps_max'),
+  },
+  (t) => [
+    index('routine_exercises_routine_idx').on(t.routineId, t.position),
+    index('routine_exercises_exercise_idx').on(t.exerciseId),
+  ],
+);

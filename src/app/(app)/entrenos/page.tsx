@@ -8,6 +8,7 @@ import { ChevronRightIcon, PlusIcon } from '@/ui/icons';
 import { PageHeader } from '@/ui/PageHeader';
 import { requireUser } from '../../_lib/session';
 import { getWeightUnit } from '../_lib/preferences';
+import { TrainingTabs } from './_components/TrainingTabs';
 
 export const metadata: Metadata = { title: 'Entrenos' };
 
@@ -40,6 +41,7 @@ export default async function WorkoutsPage({
           </Link>
         }
       />
+      <TrainingTabs current="historial" />
       {items.length === 0 ? (
         <EmptyState
           title="Aún no hay entrenos"

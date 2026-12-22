@@ -46,6 +46,27 @@ export const backupSchema = z.object({
       }),
     )
     .max(20_000),
+  // Opcional: los respaldos anteriores a las rutinas no las incluyen
+  routines: z
+    .array(
+      z.object({
+        id,
+        name: z.string().trim().min(1).max(60),
+        notes: z.string().max(2000).nullable(),
+        exercises: z
+          .array(
+            z.object({
+              exerciseId: id,
+              sets: z.number().int().min(1).max(20),
+              repsMin: z.number().int().min(1).max(1000).nullable(),
+              repsMax: z.number().int().min(1).max(1000).nullable(),
+            }),
+          )
+          .max(30),
+      }),
+    )
+    .max(1000)
+    .default([]),
   foods: z
     .array(
       z.object({

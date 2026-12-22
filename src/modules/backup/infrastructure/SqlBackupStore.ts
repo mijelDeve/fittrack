@@ -22,7 +22,17 @@ export class SqlBackupStore implements BackupStore {
 
   async read(userId: UserId): Promise<BackupData> {
     const db = this.db;
-    const [goals, exercises, workouts, sets, foods, foodLog, bodyWeight] = await Promise.all([
+    const [
+      goals,
+      exercises,
+      workouts,
+      sets,
+      routines,
+      routineExercises,
+      foods,
+      foodLog,
+      bodyWeight,
+    ] = await Promise.all([
       this.rows(
         db,
         sql`SELECT kcal, protein, carbs, fat, weight_unit FROM nutrition_goals WHERE user_id = ${userId}`,
@@ -38,6 +48,14 @@ export class SqlBackupStore implements BackupStore {
       this.rows(
         db,
         sql`SELECT workout_id, exercise_id, reps, weight, rpe FROM workout_sets WHERE user_id = ${userId} ORDER BY workout_id, position`,
+      ),
+      this.rows(
+        db,
+        sql`SELECT id, name, notes FROM routines WHERE user_id = ${userId} ORDER BY created_at, name`,
+      ),
+      this.rows(
+        db,
+        sql`SELECT routine_id, exercise_id, sets, reps_min, reps_max FROM routine_exercises WHERE user_id = ${userId} ORDER BY routine_id, position`,
       ),
       this.rows(
         db,
@@ -65,6 +83,17 @@ export class SqlBackupStore implements BackupStore {
       });
       setsByWorkout.set(String(s.workout_id), list);
     }
+    const exercisesByRoutine = new Map<string, BackupData['routines'][number]['exercises']>();
+    for (const e of routineExercises) {
+      const list = exercisesByRoutine.get(String(e.routine_id)) ?? [];
+      list.push({
+        exerciseId: String(e.exercise_id),
+        sets: num(e.sets),
+        repsMin: numOrNull(e.reps_min),
+        repsMax: numOrNull(e.reps_max),
+      });
+      exercisesByRoutine.set(String(e.routine_id), list);
+    }
     const g = goals[0];
     return {
       goals: g
@@ -87,6 +116,12 @@ export class SqlBackupStore implements BackupStore {
         name: (w.name as string | null) ?? null,
         notes: (w.notes as string | null) ?? null,
         sets: setsByWorkout.get(String(w.id)) ?? [],
+      })),
+      routines: routines.map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        notes: (r.notes as string | null) ?? null,
+        exercises: exercisesByRoutine.get(String(r.id)) ?? [],
       })),
       foods: foods.map((f) => ({
         id: String(f.id),
@@ -118,6 +153,7 @@ export class SqlBackupStore implements BackupStore {
       await tx.execute(sql`DELETE FROM food_log_entries WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM foods WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM workouts WHERE user_id = ${userId}`);
+      await tx.execute(sql`DELETE FROM routines WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM exercises WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM body_weight_entries WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM nutrition_goals WHERE user_id = ${userId}`);
@@ -156,6 +192,26 @@ export class SqlBackupStore implements BackupStore {
           SELECT x."workoutId", x."exerciseId", ${userId}, x.position, x.reps, x.weight, x.rpe
           FROM jsonb_to_recordset(${json(sets)}::jsonb)
             AS x("workoutId" uuid, "exerciseId" uuid, position int, reps int, weight numeric, rpe numeric)`);
+      }
+      if (data.routines.length > 0) {
+        const routines = data.routines.map((r, i) => ({
+          id: r.id,
+          name: r.name,
+          notes: r.notes,
+          ord: i,
+        }));
+        await tx.execute(sql`INSERT INTO routines (id, user_id, name, notes, created_at, updated_at)
+          SELECT x.id, ${userId}, x.name, x.notes, now() + x.ord * INTERVAL '1 millisecond', now()
+          FROM jsonb_to_recordset(${json(routines)}::jsonb) AS x(id uuid, name text, notes text, ord int)`);
+        const exercises = data.routines.flatMap((r) =>
+          r.exercises.map((e, position) => ({ routineId: r.id, position, ...e })),
+        );
+        if (exercises.length > 0) {
+          await tx.execute(sql`INSERT INTO routine_exercises (routine_id, exercise_id, user_id, position, sets, reps_min, reps_max)
+            SELECT x."routineId", x."exerciseId", ${userId}, x.position, x.sets, x."repsMin", x."repsMax"
+            FROM jsonb_to_recordset(${json(exercises)}::jsonb)
+              AS x("routineId" uuid, "exerciseId" uuid, position int, sets int, "repsMin" int, "repsMax" int)`);
+        }
       }
       if (data.foods.length > 0) {
         const foods = data.foods.map((f, i) => ({ ...f, ord: i }));

@@ -5,3 +5,4 @@ export type {
   LastPerformance,
   ExerciseUsage,
 } from './WorkoutRepository';
+export type { RoutineRepository } from './RoutineRepository';

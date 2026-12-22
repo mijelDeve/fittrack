@@ -93,3 +93,64 @@ export async function exerciseHistoryAction(
     await getContainer().training.getExerciseHistory.execute(user.userId, ids.data, exclude),
   );
 }
+
+const repsSchema = z
+  .object({
+    min: z.number().int().min(1, 'Las repeticiones deben ser mayores que 0').max(1000),
+    max: z.number().int().min(1, 'Las repeticiones deben ser mayores que 0').max(1000),
+  })
+  .nullish();
+
+const routineSchema = z.object({
+  name: z.string().max(200),
+  notes: z.string().max(5000).nullish(),
+  exercises: z
+    .array(
+      z.object({
+        exerciseId: uuid,
+        sets: z.number().int('Las series deben ser enteras'),
+        reps: repsSchema,
+      }),
+    )
+    .max(50),
+});
+
+export async function saveRoutineAction(
+  input: unknown,
+  routineId?: string,
+): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  const parsed = routineSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { training } = getContainer();
+  const result = routineId
+    ? await training.updateRoutine.execute(user.userId, uuid.parse(routineId), parsed.data)
+    : await training.createRoutine.execute(user.userId, parsed.data);
+  if (!result.ok) return failure(result.error);
+  revalidatePath('/entrenos', 'layout');
+  return success(result.value);
+}
+
+export async function deleteRoutineAction(routineId: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = uuid.safeParse(routineId);
+  if (!id.success) return invalidInput(id.error);
+  const result = await getContainer().training.deleteRoutine.execute(user.userId, id.data);
+  if (!result.ok) return failure(result.error);
+  revalidatePath('/entrenos', 'layout');
+  return success();
+}
+
+/** «Guardar como rutina» desde un entreno: crea la plantilla y abre su editor. */
+export async function createRoutineFromWorkoutAction(workoutId: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = uuid.safeParse(workoutId);
+  if (!id.success) return invalidInput(id.error);
+  const result = await getContainer().training.createRoutineFromWorkout.execute(
+    user.userId,
+    id.data,
+  );
+  if (!result.ok) return failure(result.error);
+  revalidatePath('/entrenos', 'layout');
+  redirect(`/entrenos/rutinas/${result.value.id}?creada=1`);
+}

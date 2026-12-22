@@ -20,6 +20,7 @@ export class ImportData {
     return ok({
       exercises: data.exercises.length,
       workouts: data.workouts.length,
+      routines: data.routines.length,
       foods: data.foods.length,
       foodLog: data.foodLog.length,
       bodyWeight: data.bodyWeight.length,

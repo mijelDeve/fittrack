@@ -6,6 +6,7 @@ import {
   breaksRecord,
   type ExerciseDto,
   type ExerciseHistoryDto,
+  type RoutineDto,
   type WorkoutDto,
 } from '@/modules/training';
 import { Button } from '@/ui/Button';
@@ -13,15 +14,24 @@ import { cn } from '@/ui/cn';
 import { ConfirmSheet } from '@/ui/ConfirmSheet';
 import { TextAreaField, TextField } from '@/ui/Field';
 import { formatNumber } from '@/ui/format';
-import { ArrowDownIcon, ArrowUpIcon, CopyIcon, PlusIcon, TrashIcon } from '@/ui/icons';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ClipboardIcon,
+  CopyIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@/ui/icons';
 import { useToast } from '@/ui/Toast';
 import {
+  createRoutineFromWorkoutAction,
   deleteWorkoutAction,
   exerciseHistoryAction,
   repeatWorkoutAction,
   saveWorkoutAction,
 } from '../actions';
 import {
+  draftFromRoutine,
   draftFromWorkout,
   draftSignature,
   effectiveSet,
@@ -39,6 +49,8 @@ import { ExercisePicker } from './ExercisePicker';
 
 interface WorkoutEditorProps {
   workout?: WorkoutDto;
+  /** Entreno nuevo a partir de esta rutina. */
+  routine?: RoutineDto;
   exercises: ExerciseDto[];
   initialHistory: Record<string, ExerciseHistoryDto>;
   today: string;
@@ -49,6 +61,7 @@ const DRAFT_PREFIX = 'fittrack:workout-draft:';
 
 export function WorkoutEditor({
   workout,
+  routine,
   exercises: initialExercises,
   initialHistory,
   today,
@@ -56,10 +69,16 @@ export function WorkoutEditor({
 }: WorkoutEditorProps) {
   const router = useRouter();
   const toast = useToast();
-  const storageKey = DRAFT_PREFIX + (workout?.id ?? 'nuevo');
+  // Cada rutina tiene su propio borrador: empezar una no recupera el de otra
+  const storageKey = DRAFT_PREFIX + (workout?.id ?? (routine ? `rutina-${routine.id}` : 'nuevo'));
   const initialDraft = useMemo(
-    () => (workout ? draftFromWorkout(workout) : emptyDraft(today)),
-    [workout, today],
+    () =>
+      workout
+        ? draftFromWorkout(workout)
+        : routine
+          ? draftFromRoutine(routine, today)
+          : emptyDraft(today),
+    [workout, routine, today],
   );
   const initialSignature = useMemo(() => draftSignature(initialDraft), [initialDraft]);
 
@@ -186,6 +205,12 @@ export function WorkoutEditor({
       if (r && !r.ok) toast.error(r.error);
     });
 
+  const saveAsRoutine = () =>
+    startBusy(async () => {
+      const r = await createRoutineFromWorkoutAction(workout!.id);
+      if (r && !r.ok) toast.error(r.error);
+    });
+
   const remove = () =>
     startBusy(async () => {
       const r = await deleteWorkoutAction(workout!.id);
@@ -244,6 +269,9 @@ export function WorkoutEditor({
             <header className="flex items-start gap-1 px-4 pt-3">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-lg font-semibold">{name}</h2>
+                {ex.target ? (
+                  <p className="text-accent text-sm font-medium">Objetivo: {ex.target}</p>
+                ) : null}
                 <p className="text-muted text-sm">{hint ?? 'Primera vez con este ejercicio'}</p>
               </div>
               <Button
@@ -293,7 +321,7 @@ export function WorkoutEditor({
               <tbody>
                 {ex.sets.map((s, i) => {
                   const prev = previousSet(h, i);
-                  const eff = effectiveSet(s, prev);
+                  const eff = effectiveSet(s, prev, ex.targetReps);
                   const pr =
                     eff.reps !== undefined &&
                     eff.weight !== undefined &&
@@ -329,7 +357,9 @@ export function WorkoutEditor({
                         <SetInput
                           label={`${label}: repeticiones`}
                           value={s.reps}
-                          placeholder={prev ? String(prev.reps) : '0'}
+                          placeholder={
+                            prev ? String(prev.reps) : ex.targetReps ? String(ex.targetReps) : '0'
+                          }
                           inputMode="numeric"
                           onChange={(v) => updateSet(ex.key, i, { reps: v })}
                         />
@@ -391,6 +421,9 @@ export function WorkoutEditor({
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={repeat} disabled={busy}>
             <CopyIcon className="size-5" /> Repetir entreno
+          </Button>
+          <Button variant="secondary" onClick={saveAsRoutine} disabled={busy || dirty}>
+            <ClipboardIcon className="size-5" /> Guardar como rutina
           </Button>
           <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
             <TrashIcon className="size-5" /> Eliminar

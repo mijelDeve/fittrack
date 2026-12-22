@@ -33,6 +33,20 @@ export interface BackupWorkout {
   sets: BackupSet[];
 }
 
+export interface BackupRoutineExercise {
+  exerciseId: string;
+  sets: number;
+  repsMin: number | null;
+  repsMax: number | null;
+}
+
+export interface BackupRoutine {
+  id: string;
+  name: string;
+  notes: string | null;
+  exercises: BackupRoutineExercise[];
+}
+
 export interface BackupFood {
   id: string;
   name: string;
@@ -65,6 +79,7 @@ export interface BackupData {
   goals: BackupGoals | null;
   exercises: BackupExercise[];
   workouts: BackupWorkout[];
+  routines: BackupRoutine[];
   foods: BackupFood[];
   foodLog: BackupFoodLogEntry[];
   bodyWeight: BackupBodyWeight[];
@@ -103,6 +118,7 @@ export function validateBackup(data: BackupData): Result<BackupData, DomainError
   const dupName = firstDuplicate(data.exercises, (e) => exerciseNameKey(e.name));
   if (dupName) return invalid(`hay dos ejercicios llamados «${dupName}»`);
   if (firstDuplicate(data.workouts, (w) => w.id)) return invalid('entreno repetido');
+  if (firstDuplicate(data.routines, (r) => r.id)) return invalid('rutina repetida');
   if (firstDuplicate(data.foods, (f) => f.id)) return invalid('alimento repetido');
   const dupWeight = firstDuplicate(data.bodyWeight, (b) => b.date);
   if (dupWeight) return invalid(`dos pesos el mismo día (${dupWeight})`);
@@ -112,6 +128,14 @@ export function validateBackup(data: BackupData): Result<BackupData, DomainError
     if (w.sets.length === 0) return invalid(`el entreno del ${w.date} no tiene series`);
     if (w.sets.some((s) => !exerciseIds.has(s.exerciseId)))
       return invalid(`el entreno del ${w.date} usa un ejercicio que no existe`);
+  }
+  for (const r of data.routines) {
+    if (r.exercises.some((e) => !exerciseIds.has(e.exerciseId)))
+      return invalid(`la rutina «${r.name}» usa un ejercicio que no existe`);
+    if (r.exercises.some((e) => (e.repsMin === null) !== (e.repsMax === null)))
+      return invalid(`la rutina «${r.name}» tiene un rango de repeticiones incompleto`);
+    if (r.exercises.some((e) => e.repsMin !== null && e.repsMax !== null && e.repsMin > e.repsMax))
+      return invalid(`la rutina «${r.name}» tiene un rango de repeticiones invertido`);
   }
   const foodIds = new Set(data.foods.map((f) => f.id));
   if (data.foodLog.some((e) => e.foodId !== null && !foodIds.has(e.foodId)))
@@ -135,6 +159,11 @@ export function remapIds(data: BackupData, nextId: () => string): BackupData {
       ...w,
       id: nextId(),
       sets: w.sets.map((s) => ({ ...s, exerciseId: mapped(exerciseMap, s.exerciseId) })),
+    })),
+    routines: data.routines.map((r) => ({
+      ...r,
+      id: nextId(),
+      exercises: r.exercises.map((e) => ({ ...e, exerciseId: mapped(exerciseMap, e.exerciseId) })),
     })),
     foods: data.foods.map((f) => ({ ...f, id: mapped(foodMap, f.id) })),
     foodLog: data.foodLog.map((e) => ({

@@ -16,6 +16,17 @@ const base = (): BackupData => ({
       sets: [{ exerciseId: 'e1', reps: 5, weight: 100, rpe: null }],
     },
   ],
+  routines: [
+    {
+      id: 'r1',
+      name: 'Torso',
+      notes: null,
+      exercises: [
+        { exerciseId: 'e1', sets: 3, repsMin: 8, repsMax: 12 },
+        { exerciseId: 'e2', sets: 3, repsMin: null, repsMax: null },
+      ],
+    },
+  ],
   foods: [
     { id: 'f1', name: 'Arroz', kcal: 130, protein: 2.7, carbs: 28, fat: 0.3, servingGrams: 150 },
   ],
@@ -66,6 +77,21 @@ describe('validateBackup', () => {
       (d: BackupData) => d.bodyWeight.push({ date: '2026-12-01', weight: 81 }),
     ],
     ['entreno sin series', (d: BackupData) => (d.workouts[0]!.sets = [])],
+    [
+      'rutina con ejercicio inexistente',
+      (d: BackupData) =>
+        d.routines[0]!.exercises.push({
+          exerciseId: 'nope',
+          sets: 1,
+          repsMin: null,
+          repsMax: null,
+        }),
+    ],
+    ['rutina con rango invertido', (d: BackupData) => (d.routines[0]!.exercises[0]!.repsMin = 20)],
+    [
+      'rutina con rango incompleto',
+      (d: BackupData) => (d.routines[0]!.exercises[0]!.repsMax = null),
+    ],
   ])('rechaza %s', (_name, mutate) => {
     const data = base();
     mutate(data);
@@ -82,10 +108,12 @@ describe('remapIds', () => {
       ...out.exercises.map((e) => e.id),
       ...out.foods.map((f) => f.id),
       ...out.workouts.map((w) => w.id),
+      ...out.routines.map((r) => r.id),
     ];
     expect(ids.every((id) => id.startsWith('new-'))).toBe(true);
     const banca = out.exercises.find((e) => e.name === 'Banca')!;
     expect(out.workouts[0]!.sets[0]!.exerciseId).toBe(banca.id);
+    expect(out.routines[0]!.exercises[0]!.exerciseId).toBe(banca.id);
     expect(out.foodLog[0]!.foodId).toBe(out.foods[0]!.id);
     expect(out.foodLog[1]!.foodId).toBeNull();
   });

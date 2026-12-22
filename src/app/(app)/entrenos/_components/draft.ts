@@ -1,5 +1,6 @@
 import type {
   ExerciseHistoryDto,
+  RoutineDto,
   WorkoutDto,
   WorkoutInput,
   WorkoutSetDto,
@@ -16,6 +17,10 @@ export interface ExerciseDraft {
   key: string;
   exerciseId: string;
   sets: SetDraft[];
+  /** Objetivo de la rutina de la que sale el entreno, p. ej. «3 × 8–12». */
+  target?: string;
+  /** Repeticiones objetivo (mínimo del rango): valor por defecto si no hay historial. */
+  targetReps?: number;
 }
 
 export interface WorkoutDraft {
@@ -41,6 +46,24 @@ export function draftFromWorkout(w: WorkoutDto): WorkoutDraft {
       key: newKey(),
       exerciseId: e.exerciseId,
       sets: e.sets.map((s) => ({ weight: str(s.weight), reps: str(s.reps), rpe: str(s.rpe) })),
+    })),
+  };
+}
+
+/** Entreno nuevo a partir de una rutina: sus ejercicios, con tantas series vacías como indica. */
+export function draftFromRoutine(r: RoutineDto, date: string): WorkoutDraft {
+  return {
+    date,
+    name: r.name,
+    notes: '',
+    exercises: r.exercises.map((e) => ({
+      key: newKey(),
+      exerciseId: e.exerciseId,
+      sets: Array.from({ length: e.sets }, emptySet),
+      target: e.reps
+        ? `${e.sets} × ${e.reps.min === e.reps.max ? e.reps.min : `${e.reps.min}–${e.reps.max}`}`
+        : `${e.sets} ${e.sets === 1 ? 'serie' : 'series'}`,
+      targetReps: e.reps?.min,
     })),
   };
 }
@@ -88,9 +111,16 @@ export interface EffectiveSet {
   rpe: number | null | undefined;
 }
 
-/** Valor efectivo de una fila: lo escrito o, si está vacío, el de la última vez. */
-export function effectiveSet(set: SetDraft, previous: WorkoutSetDto | undefined): EffectiveSet {
-  const reps = parseDecimal(set.reps) ?? previous?.reps;
+/**
+ * Valor efectivo de una fila: lo escrito o, si está vacío, el de la última vez (y, para las
+ * repeticiones, el objetivo de la rutina si no hay historial).
+ */
+export function effectiveSet(
+  set: SetDraft,
+  previous: WorkoutSetDto | undefined,
+  targetReps?: number,
+): EffectiveSet {
+  const reps = parseDecimal(set.reps) ?? previous?.reps ?? targetReps;
   const weight = parseDecimal(set.weight) ?? previous?.weight;
   const rpeTyped = parseDecimal(set.rpe);
   return { reps, weight, rpe: rpeTyped === undefined ? null : rpeTyped };
@@ -110,7 +140,7 @@ export function toPayload(
     if (ex.sets.length === 0) return { ok: false, error: `${name}: añade al menos una serie` };
     const sets: WorkoutInput['exercises'][number]['sets'] = [];
     for (const [i, s] of ex.sets.entries()) {
-      const e = effectiveSet(s, previousSet(history[ex.exerciseId], i));
+      const e = effectiveSet(s, previousSet(history[ex.exerciseId], i), ex.targetReps);
       if (e.reps === undefined || e.weight === undefined) {
         return { ok: false, error: `${name}, serie ${i + 1}: completa peso y repeticiones` };
       }

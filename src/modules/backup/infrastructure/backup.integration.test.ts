@@ -40,6 +40,17 @@ const sample: BackupData = {
       ],
     },
   ],
+  routines: [
+    {
+      id: 'r',
+      name: 'Pierna',
+      notes: 'pesado',
+      exercises: [
+        { exerciseId: 'b', sets: 5, repsMin: 5, repsMax: 5 },
+        { exerciseId: 'a', sets: 3, repsMin: null, repsMax: null },
+      ],
+    },
+  ],
   foods: [
     { id: 'f', name: 'Avena', kcal: 389, protein: 16.9, carbs: 66.3, fat: 6.9, servingGrams: 40 },
   ],
@@ -84,6 +95,13 @@ const withoutIds = (d: BackupData) => ({
       exercise: d.exercises.find((e) => e.id === exerciseId)?.name,
     })),
   })),
+  routines: d.routines.map(({ id: _id, exercises, ...r }) => ({
+    ...r,
+    exercises: exercises.map(({ exerciseId, ...e }) => ({
+      ...e,
+      exercise: d.exercises.find((x) => x.id === exerciseId)?.name,
+    })),
+  })),
   foods: d.foods.map(({ id: _id, ...f }) => f),
   foodLog: d.foodLog.map(({ foodId, ...e }) => ({
     ...e,
@@ -103,7 +121,7 @@ describe('respaldo', () => {
     const imported = await importData.execute(ana, sample);
     expect(imported).toEqual({
       ok: true,
-      value: { exercises: 2, workouts: 1, foods: 1, foodLog: 2, bodyWeight: 2 },
+      value: { exercises: 2, workouts: 1, routines: 1, foods: 1, foodLog: 2, bodyWeight: 2 },
     });
 
     const doc = await exportData.execute(ana);
@@ -123,6 +141,7 @@ describe('respaldo', () => {
       ...sample,
       goals: null,
       workouts: [],
+      routines: [],
       foodLog: [],
       bodyWeight: [{ date: '2026-12-10', weight: 79 }],
     };
@@ -131,6 +150,7 @@ describe('respaldo', () => {
     const after = await exportData.execute(ana);
     expect(after.goals).toBeNull();
     expect(after.workouts).toEqual([]);
+    expect(after.routines).toEqual([]);
     expect(after.bodyWeight).toEqual([{ date: '2026-12-10', weight: 79 }]);
     expect(withoutIds(await exportData.execute(luis))).toEqual(withoutIds(sample));
   });
