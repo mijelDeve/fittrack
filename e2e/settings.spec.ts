@@ -104,3 +104,38 @@ test('gestionar ejercicios y alimentos, y cambiar la contraseña', async ({ page
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL('/');
 });
+
+test('un alimento con ración mayor de 100 g se guarda y los errores son claros', async ({
+  page,
+}) => {
+  await register(page, uniqueUser('food'));
+  await navigate(page, 'Ajustes');
+  await page
+    .getByRole('region', { name: 'Alimentos' })
+    .getByRole('button', { name: 'Nuevo alimento' })
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Nuevo alimento' });
+  await sheet.getByLabel('Nombre').fill('Tallarines con atún');
+
+  // Ración vacía: mensaje en español, no el de zod
+  await sheet.getByLabel('Ración habitual (g)').fill('');
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await expect(sheet.getByText('Escribe la ración habitual en gramos')).toBeVisible();
+
+  // Valores del plato entero en lugar de por 100 g: se explica el error
+  await sheet.getByLabel('Calorías').fill('620');
+  await sheet.getByLabel('Proteína').fill('35');
+  await sheet.getByLabel('Carbohidratos').fill('80');
+  await sheet.getByLabel('Grasa').fill('16');
+  await sheet.getByLabel('Ración habitual (g)').fill('350');
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('suman más de 100 g por cada 100 g');
+
+  // Valores por 100 g con ración de 350 g
+  await sheet.getByLabel('Calorías').fill('177');
+  await sheet.getByLabel('Proteína').fill('10');
+  await sheet.getByLabel('Carbohidratos').fill('23');
+  await sheet.getByLabel('Grasa').fill('4,6');
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Alimento creado')).toBeVisible();
+});

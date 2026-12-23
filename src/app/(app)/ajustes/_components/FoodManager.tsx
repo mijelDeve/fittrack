@@ -74,16 +74,18 @@ function FoodSheet({ food, onClose }: { food: FoodDto | null; onClose: () => voi
     start(async () => {
       const per100g = parseMacros(macros);
       if (!per100g) return setErrors({ per100g: 'Revisa los valores nutricionales' });
-      const r = await saveFoodAction(food?.id ?? null, {
-        name,
-        per100g,
-        servingGrams: parseDecimal(serving) ?? NaN,
-      });
+      const servingGrams = parseDecimal(serving);
+      if (servingGrams === undefined)
+        return setErrors({ servingGrams: 'Escribe la ración habitual en gramos' });
+      if (!Number.isFinite(servingGrams) || servingGrams <= 0)
+        return setErrors({ servingGrams: 'Escribe una cantidad mayor que 0' });
+      const r = await saveFoodAction(food?.id ?? null, { name, per100g, servingGrams });
       if (!r.ok) {
-        setErrors({
-          ...(r.field ? { [r.field]: r.error } : { form: r.error }),
-          ...('fieldErrors' in r ? r.fieldErrors : {}),
-        });
+        // Nombre y ración se muestran bajo su campo. El resto (p. ej. los macros) va al aviso general
+        const all = { ...r.fieldErrors, ...(r.field ? { [r.field]: r.error } : {}) };
+        const next: Record<string, string> = {};
+        for (const key of ['name', 'servingGrams'] as const) if (all[key]) next[key] = all[key];
+        setErrors(Object.keys(next).length > 0 ? next : { form: r.error });
         return;
       }
       toast.success(food ? 'Alimento actualizado' : 'Alimento creado');

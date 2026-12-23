@@ -7,6 +7,10 @@ import { Macros, type MacrosProps } from './Macros';
 export const FOOD_NAME_MAX = 80;
 export const MAX_GRAMS = 5000;
 
+// Error típico: escribir los valores de la ración entera en lugar de los de 100 g
+const PER_100G_HINT =
+  'Si son los valores de toda la ración, divídelos entre sus gramos y multiplícalos por 100.';
+
 export function validateFoodName(raw: string): Result<string, DomainError> {
   const name = raw.trim().replace(/\s+/g, ' ');
   if (!name) return err(DomainError.validation('El nombre es obligatorio', 'name'));
@@ -51,11 +55,13 @@ export class Food extends Entity {
     if (!macros.ok) return macros;
     const m = macros.value;
     if (m.kcal > 900)
-      return err(DomainError.validation('Más de 900 kcal por 100 g no es posible', 'kcal'));
+      return err(
+        DomainError.validation(`Más de 900 kcal por 100 g no es posible. ${PER_100G_HINT}`, 'kcal'),
+      );
     if (m.protein + m.carbs + m.fat > 100.5) {
       return err(
         DomainError.validation(
-          'Proteína + carbohidratos + grasa no pueden superar 100 g por 100 g',
+          `Proteína + carbohidratos + grasa suman más de 100 g por cada 100 g. ${PER_100G_HINT}`,
           'protein',
         ),
       );
