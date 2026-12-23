@@ -82,11 +82,19 @@ const sample: BackupData = {
     { date: '2026-12-01', weight: 80.25 },
     { date: '2026-12-02', weight: 80.1 },
   ],
+  energyProfile: {
+    sex: 'female',
+    birthDate: '1994-03-08',
+    heightCm: 164.5,
+    activityLevel: 'light',
+    goal: 'lose_moderate',
+  },
 };
 
 const withoutIds = (d: BackupData) => ({
   goals: d.goals,
   bodyWeight: d.bodyWeight,
+  energyProfile: d.energyProfile,
   exercises: d.exercises.map(({ name, muscleGroup }) => ({ name, muscleGroup })),
   workouts: d.workouts.map(({ id: _id, sets, ...w }) => ({
     ...w,
@@ -152,7 +160,17 @@ describe('respaldo', () => {
     expect(after.workouts).toEqual([]);
     expect(after.routines).toEqual([]);
     expect(after.bodyWeight).toEqual([{ date: '2026-12-10', weight: 79 }]);
+    expect(after.energyProfile).toEqual(sample.energyProfile);
     expect(withoutIds(await exportData.execute(luis))).toEqual(withoutIds(sample));
+  });
+
+  it('el perfil energético se reemplaza con null y se conserva si el respaldo no lo trae', async () => {
+    await importData.execute(ana, sample);
+    const { energyProfile: _omit, ...legacy } = sample;
+    await importData.execute(ana, legacy);
+    expect((await exportData.execute(ana)).energyProfile).toEqual(sample.energyProfile);
+    await importData.execute(ana, { ...sample, energyProfile: null });
+    expect((await exportData.execute(ana)).energyProfile).toBeNull();
   });
 
   it('un respaldo incoherente no borra nada', async () => {

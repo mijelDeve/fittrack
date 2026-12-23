@@ -1,5 +1,12 @@
 import { z } from 'zod';
 import { BACKUP_FORMAT, BACKUP_VERSION } from '@/modules/backup';
+import {
+  ACTIVITY_LEVELS,
+  ENERGY_GOALS,
+  MAX_HEIGHT_CM,
+  MIN_HEIGHT_CM,
+  SEXES,
+} from '@/modules/body-metrics';
 import { MEALS, WEIGHT_UNITS } from '@/modules/nutrition';
 import { MUSCLE_GROUPS } from '@/modules/training';
 
@@ -96,4 +103,13 @@ export const backupSchema = z.object({
     )
     .max(200_000),
   bodyWeight: z.array(z.object({ date, weight: z.number().min(20).max(700) })).max(50_000),
+  energyProfile: z
+    .object({
+      sex: z.enum(SEXES),
+      birthDate: date,
+      heightCm: z.number().min(MIN_HEIGHT_CM).max(MAX_HEIGHT_CM),
+      activityLevel: z.enum(ACTIVITY_LEVELS),
+      goal: z.enum(ENERGY_GOALS),
+    })
+    .nullish(),
 });

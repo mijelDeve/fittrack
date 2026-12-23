@@ -32,6 +32,7 @@ export class SqlBackupStore implements BackupStore {
       foods,
       foodLog,
       bodyWeight,
+      energyProfiles,
     ] = await Promise.all([
       this.rows(
         db,
@@ -70,6 +71,11 @@ export class SqlBackupStore implements BackupStore {
         db,
         sql`SELECT to_char(date, 'YYYY-MM-DD') AS date, weight FROM body_weight_entries WHERE user_id = ${userId} ORDER BY date`,
       ),
+      this.rows(
+        db,
+        sql`SELECT sex, to_char(birth_date, 'YYYY-MM-DD') AS birth_date, height_cm, activity_level, goal
+                        FROM energy_profiles WHERE user_id = ${userId}`,
+      ),
     ]);
 
     const setsByWorkout = new Map<string, BackupData['workouts'][number]['sets']>();
@@ -95,6 +101,7 @@ export class SqlBackupStore implements BackupStore {
       exercisesByRoutine.set(String(e.routine_id), list);
     }
     const g = goals[0];
+    const p = energyProfiles[0];
     return {
       goals: g
         ? {
@@ -144,6 +151,15 @@ export class SqlBackupStore implements BackupStore {
         fat: num(e.fat),
       })),
       bodyWeight: bodyWeight.map((b) => ({ date: String(b.date), weight: num(b.weight) })),
+      energyProfile: p
+        ? {
+            sex: p.sex === 'female' ? 'female' : 'male',
+            birthDate: String(p.birth_date),
+            heightCm: num(p.height_cm),
+            activityLevel: String(p.activity_level),
+            goal: String(p.goal),
+          }
+        : null,
     };
   }
 
@@ -157,6 +173,14 @@ export class SqlBackupStore implements BackupStore {
       await tx.execute(sql`DELETE FROM exercises WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM body_weight_entries WHERE user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM nutrition_goals WHERE user_id = ${userId}`);
+      if (data.energyProfile !== undefined) {
+        await tx.execute(sql`DELETE FROM energy_profiles WHERE user_id = ${userId}`);
+        const p = data.energyProfile;
+        if (p) {
+          await tx.execute(sql`INSERT INTO energy_profiles (user_id, sex, birth_date, height_cm, activity_level, goal)
+            VALUES (${userId}, ${p.sex}, ${p.birthDate}, ${p.heightCm}, ${p.activityLevel}, ${p.goal})`);
+        }
+      }
 
       if (data.goals) {
         const g = data.goals;

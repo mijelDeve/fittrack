@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getContainer } from '@/composition-root';
+import { ACTIVITY_LEVELS, ENERGY_GOALS, SEXES } from '@/modules/body-metrics';
 import { WEIGHT_UNITS } from '@/modules/nutrition';
 import { MUSCLE_GROUPS } from '@/modules/training';
 import { failure, invalidInput, success, type ActionResult } from '../../_lib/action-result';
 import { requireUser, setSessionCookie } from '../../_lib/session';
-import { uuid } from '../../_lib/zod';
+import { dateString, uuid } from '../../_lib/zod';
 import { foodSchema } from '../_lib/schemas';
 
 const goalsSchema = z.object({
@@ -23,6 +24,26 @@ export async function saveGoalsAction(input: unknown): Promise<ActionResult> {
   const parsed = goalsSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const r = await getContainer().nutrition.setGoals.execute(user.userId, parsed.data);
+  if (!r.ok) return failure(r.error);
+  revalidatePath('/', 'layout');
+  return success();
+}
+
+// ── Gasto calórico ────────────────────────────────────────────────────────
+
+const energyProfileSchema = z.object({
+  sex: z.enum(SEXES, { error: 'Elige el sexo' }),
+  birthDate: dateString,
+  heightCm: z.number({ error: 'Escribe tu altura en cm' }),
+  activityLevel: z.enum(ACTIVITY_LEVELS, { error: 'Elige el nivel de actividad' }),
+  goal: z.enum(ENERGY_GOALS, { error: 'Elige un objetivo' }),
+});
+
+export async function saveEnergyProfileAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = energyProfileSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const r = await getContainer().bodyMetrics.saveEnergyProfile.execute(user.userId, parsed.data);
   if (!r.ok) return failure(r.error);
   revalidatePath('/', 'layout');
   return success();

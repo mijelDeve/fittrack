@@ -1,5 +1,6 @@
 export type {
   BackupBodyWeight,
+  BackupEnergyProfile,
   BackupData,
   BackupDocument,
   BackupExercise,

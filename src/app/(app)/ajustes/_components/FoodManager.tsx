@@ -9,8 +9,12 @@ import { formatNumber, parseDecimal } from '@/ui/format';
 import { Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import {
+  MacroBasisToggle,
   MacroInputs,
   parseMacros,
+  Per100gHint,
+  toPer100g,
+  type MacroBasis,
   type MacroFields,
 } from '../../nutricion/_components/AddFoodSheet';
 import { deleteFoodAction, saveFoodAction } from '../actions';
@@ -66,19 +70,22 @@ function FoodSheet({ food, onClose }: { food: FoodDto | null; onClose: () => voi
     carbs: toField(food?.per100g.carbs),
     fat: toField(food?.per100g.fat),
   });
+  const [basis, setBasis] = useState<MacroBasis>('per100g');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
+  const servingGrams = parseDecimal(serving);
+  const typed = parseMacros(macros);
+  const per100g = typed && toPer100g(typed, basis, servingGrams);
 
   const save = () =>
     start(async () => {
-      const per100g = parseMacros(macros);
-      if (!per100g) return setErrors({ per100g: 'Revisa los valores nutricionales' });
-      const servingGrams = parseDecimal(serving);
+      if (!typed) return setErrors({ per100g: 'Revisa los valores nutricionales' });
       if (servingGrams === undefined)
         return setErrors({ servingGrams: 'Escribe la ración habitual en gramos' });
       if (!Number.isFinite(servingGrams) || servingGrams <= 0)
         return setErrors({ servingGrams: 'Escribe una cantidad mayor que 0' });
+      if (!per100g) return setErrors({ per100g: 'Revisa los valores nutricionales' });
       const r = await saveFoodAction(food?.id ?? null, { name, per100g, servingGrams });
       if (!r.ok) {
         // Nombre y ración se muestran bajo su campo. El resto (p. ej. los macros) va al aviso general
@@ -134,8 +141,11 @@ function FoodSheet({ food, onClose }: { food: FoodDto | null; onClose: () => voi
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
           />
-          <p className="text-muted text-sm">Valores por 100 g</p>
+          <MacroBasisToggle value={basis} onChange={setBasis} />
           <MacroInputs value={macros} onChange={setMacros} />
+          {basis === 'serving' ? (
+            <Per100gHint per100g={per100g} servingGrams={servingGrams} />
+          ) : null}
           <TextField
             label="Ración habitual (g)"
             inputMode="decimal"

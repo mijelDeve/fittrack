@@ -6,6 +6,7 @@ import { PageHeader } from '@/ui/PageHeader';
 import { logoutAction } from '../../(auth)/actions';
 import { requireUser } from '../../_lib/session';
 import { BackupCard } from './_components/BackupCard';
+import { EnergyCard } from './_components/EnergyCard';
 import { ExerciseManager } from './_components/ExerciseManager';
 import { FoodManager } from './_components/FoodManager';
 import { GoalsForm } from './_components/GoalsForm';
@@ -15,20 +16,28 @@ export const metadata: Metadata = { title: 'Ajustes' };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const { nutrition, training } = getContainer();
-  const [goals, exercises, foods] = await Promise.all([
-    nutrition.getGoals.execute(user.userId),
+  const { nutrition, training, bodyMetrics } = getContainer();
+  const goals = await nutrition.getGoals.execute(user.userId);
+  const [exercises, foods, energy] = await Promise.all([
     training.listExercises.execute(user.userId),
     nutrition.listFoods.execute(user.userId),
+    bodyMetrics.getEnergyOverview.execute(user.userId, { weightUnit: goals.weightUnit }),
   ]);
   return (
     <>
       <PageHeader title="Ajustes" subtitle={`Sesión iniciada como ${user.username}`} />
       <div className="desk:grid-cols-2 desk:items-start grid gap-4">
-        <Card role="region" aria-label="Objetivos diarios">
-          <CardTitle>Objetivos diarios</CardTitle>
-          <GoalsForm goals={goals} />
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card role="region" aria-label="Gasto calórico">
+            <CardTitle>Gasto calórico</CardTitle>
+            <EnergyCard overview={energy} goals={goals} />
+          </Card>
+          <Card role="region" aria-label="Objetivos diarios">
+            <CardTitle>Objetivos diarios</CardTitle>
+            {/* Se vuelve a montar si los objetivos cambian desde «Gasto calórico» */}
+            <GoalsForm key={JSON.stringify(goals)} goals={goals} />
+          </Card>
+        </div>
         <div className="flex flex-col gap-4">
           <Card role="region" aria-label="Copia de seguridad">
             <CardTitle>Copia de seguridad</CardTitle>

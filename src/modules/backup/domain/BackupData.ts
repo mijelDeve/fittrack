@@ -69,6 +69,14 @@ export interface BackupFoodLogEntry {
   fat: number;
 }
 
+export interface BackupEnergyProfile {
+  sex: 'male' | 'female';
+  birthDate: string;
+  heightCm: number;
+  activityLevel: string;
+  goal: string;
+}
+
 export interface BackupBodyWeight {
   date: string;
   weight: number;
@@ -83,6 +91,8 @@ export interface BackupData {
   foods: BackupFood[];
   foodLog: BackupFoodLogEntry[];
   bodyWeight: BackupBodyWeight[];
+  /** Ausente en respaldos anteriores a esta versión: al importarlos se conserva el actual */
+  energyProfile?: BackupEnergyProfile | null;
 }
 
 export interface BackupDocument extends BackupData {
@@ -171,5 +181,6 @@ export function remapIds(data: BackupData, nextId: () => string): BackupData {
       foodId: e.foodId === null ? null : mapped(foodMap, e.foodId),
     })),
     bodyWeight: data.bodyWeight,
+    energyProfile: data.energyProfile,
   };
 }

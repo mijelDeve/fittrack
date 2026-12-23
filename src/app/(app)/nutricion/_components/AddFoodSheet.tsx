@@ -235,6 +235,77 @@ export function parseMacros(fields: MacroFields): MacrosDto | null {
   return Object.values(values).every((n) => Number.isFinite(n) && n >= 0) ? values : null;
 }
 
+/** A qué cantidad se refieren los valores que se escriben: 100 g o la ración entera. */
+export type MacroBasis = 'per100g' | 'serving';
+
+/** Convierte los valores escritos a valores por 100 g (los que guarda el catálogo). */
+export function toPer100g(
+  macros: MacrosDto,
+  basis: MacroBasis,
+  servingGrams: number | undefined,
+): MacrosDto | null {
+  if (basis === 'per100g') return macros;
+  if (servingGrams === undefined || !Number.isFinite(servingGrams) || servingGrams <= 0)
+    return null;
+  // macrosForGrams escala por grams / 100; aquí el factor buscado es 100 / ración
+  return macrosForGrams(macros, 10_000 / servingGrams);
+}
+
+export function MacroBasisToggle({
+  value,
+  onChange,
+}: {
+  value: MacroBasis;
+  onChange: (v: MacroBasis) => void;
+}) {
+  const options: Array<{ id: MacroBasis; label: string }> = [
+    { id: 'per100g', label: 'Por 100 g' },
+    { id: 'serving', label: 'Por ración' },
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Los valores son"
+      className="bg-surface-2 grid grid-cols-2 gap-1 rounded-xl p-1"
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={cn(
+            'min-h-11 rounded-lg px-2 text-sm font-medium',
+            value === o.id ? 'bg-surface text-text shadow-sm' : 'text-muted',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Texto bajo los campos cuando se escriben los valores de la ración entera. */
+export function Per100gHint({
+  per100g,
+  servingGrams,
+}: {
+  per100g: MacrosDto | null;
+  servingGrams: number | undefined;
+}) {
+  if (!per100g)
+    return <p className="text-muted text-sm">Escribe la ración en gramos para convertirlos.</p>;
+  return (
+    <p className="tabular text-muted text-sm" aria-live="polite">
+      Valores de {formatNumber(servingGrams ?? 0)} g. Se guardan por 100 g:{' '}
+      {formatNumber(per100g.kcal, 0)} kcal · P {formatNumber(per100g.protein)} · C{' '}
+      {formatNumber(per100g.carbs)} · G {formatNumber(per100g.fat)}
+    </p>
+  );
+}
+
 export function MacroInputs({
   value,
   onChange,
@@ -306,11 +377,13 @@ function NewFood({ meal, date, onDone }: { meal: Meal; date: string; onDone: () 
   const [serving, setServing] = useState('100');
   const [grams, setGrams] = useState('');
   const [macros, setMacros] = useState<MacroFields>(emptyMacros);
+  const [basis, setBasis] = useState<MacroBasis>('per100g');
   const [pending, start] = useTransition();
   const toast = useToast();
   const servingG = parseDecimal(serving);
   const g = parseDecimal(grams) ?? servingG;
-  const per100 = parseMacros(macros);
+  const typed = parseMacros(macros);
+  const per100 = typed && toPer100g(typed, basis, servingG);
 
   const submit = () => {
     if (!name.trim()) return toast.error('Escribe un nombre');
@@ -344,8 +417,9 @@ function NewFood({ meal, date, onDone }: { meal: Meal; date: string; onDone: () 
         required
         onChange={(e) => setName(e.target.value)}
       />
-      <p className="text-muted text-sm font-medium">Valores por 100 g</p>
+      <MacroBasisToggle value={basis} onChange={setBasis} />
       <MacroInputs value={macros} onChange={setMacros} />
+      {basis === 'serving' ? <Per100gHint per100g={per100} servingGrams={servingG} /> : null}
       <div className="grid grid-cols-2 gap-3">
         <TextField
           label="Ración (g)"
